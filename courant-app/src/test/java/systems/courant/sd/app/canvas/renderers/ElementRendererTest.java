@@ -279,6 +279,30 @@ class ElementRendererTest {
             String result = ElementRenderer.truncate("ABCDEFG", LayoutMetrics.AUX_NAME_FONT, 1);
             assertThat(result).isEqualTo("\u2026");
         }
+
+        @Test
+        void shouldKeepTheLongestPrefixThatFitsWithTheEllipsis() {
+            Font font = LayoutMetrics.AUX_NAME_FONT;
+            Text expected = new Text("WiiiW\u2026");
+            expected.setFont(font);
+            double width = expected.getLayoutBounds().getWidth();
+
+            String result = ElementRenderer.truncate("WiiiW" + "W".repeat(512), font, width);
+
+            assertThat(result).isEqualTo(expected.getText());
+        }
+
+        @Test
+        void shouldKeepAWholeSupplementaryCharacterAtTheCut() {
+            Font font = LayoutMetrics.AUX_NAME_FONT;
+            String prefix = "A\uD83D\uDE00";
+            Text expected = new Text(prefix + "\u2026");
+            expected.setFont(font);
+            double width = expected.getLayoutBounds().getWidth();
+
+            assertThat(ElementRenderer.truncate(prefix + "WWWW", font, width))
+                    .isEqualTo(expected.getText());
+        }
     }
 
     @Nested
