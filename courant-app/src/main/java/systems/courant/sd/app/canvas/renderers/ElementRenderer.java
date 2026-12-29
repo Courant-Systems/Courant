@@ -643,19 +643,29 @@ public final class ElementRenderer {
      * Uses a shared {@link Text} node for measurement to avoid per-call allocation.
      */
     public static String truncate(String name, Font font, double maxWidth) {
-        MEASURE_TEXT.get().setFont(font);
-        MEASURE_TEXT.get().setText(name);
-        if (MEASURE_TEXT.get().getLayoutBounds().getWidth() <= maxWidth) {
+        Text measure = MEASURE_TEXT.get();
+        measure.setFont(font);
+        measure.setText(name);
+        if (measure.getLayoutBounds().getWidth() <= maxWidth) {
             return name;
         }
         String ellipsis = "\u2026";
-        for (int end = name.length() - 1; end > 0; end--) {
+        String best = ellipsis;
+        // Search by code point so the cut never splits a surrogate pair.
+        int low = 1;
+        int high = name.codePointCount(0, name.length()) - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int end = name.offsetByCodePoints(0, mid);
             String candidate = name.substring(0, end) + ellipsis;
-            MEASURE_TEXT.get().setText(candidate);
-            if (MEASURE_TEXT.get().getLayoutBounds().getWidth() <= maxWidth) {
-                return candidate;
+            measure.setText(candidate);
+            if (measure.getLayoutBounds().getWidth() <= maxWidth) {
+                best = candidate;
+                low = mid + 1;
+            } else {
+                high = mid - 1;
             }
         }
-        return ellipsis;
+        return best;
     }
 }
